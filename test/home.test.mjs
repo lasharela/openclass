@@ -65,6 +65,17 @@ describe("home", () => {
     expect(got.lessons.map((l) => l.status)).toEqual(["planned", "scripted", "broken"]);
   });
 
+  it("a lottie.json that breaks after a first look is seen as broken", () => {
+    const d = join(home, "lesson");
+    mkdirSync(join(d, "scenes/x"), { recursive: true });
+    writeFileSync(join(d, "script.md"), "x");
+    writeFileSync(join(d, "project.json"), JSON.stringify({ scenes: [{ id: "x" }] }));
+    writeFileSync(join(d, "scenes/x/lottie.json"), "{}");
+    expect(lessonStatus(d)).toBe("built");
+    writeFileSync(join(d, "scenes/x/lottie.json"), "{broken");
+    expect(lessonStatus(d)).toBe("broken");
+  });
+
   it("non-Latin titles still make a course", () => {
     expect(createCourse(home, { title: "Математика", description: "" })).toBe("course");
     expect(createCourse(home, { title: "ქართული ენა", description: "" })).toBe("course-2");

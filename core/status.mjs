@@ -1,5 +1,17 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+
+/** Whether a lottie.json parses, remembered per file until its size or time changes (the server asks every second). */
+const parsed = new Map();
+function lottieOk(f) {
+  const st = statSync(f), key = `${st.mtimeMs}:${st.size}`;
+  const hit = parsed.get(f);
+  if (hit?.key === key) return hit.ok;
+  let ok = true;
+  try { JSON.parse(readFileSync(f, "utf8")); } catch { ok = false; }
+  parsed.set(f, { key, ok });
+  return ok;
+}
 
 /** planned: no script yet · scripted: script, not every scene built · built: every scene has a valid lottie.json · broken: bad JSON */
 export function lessonStatus(dir) {
@@ -18,7 +30,7 @@ export function lessonStatus(dir) {
   for (const s of scenes) {
     const f = join(dir, "scenes", String(s.id), "lottie.json");
     if (!existsSync(f)) { all = false; continue; }
-    try { JSON.parse(readFileSync(f, "utf8")); } catch { return "broken"; }
+    if (!lottieOk(f)) return "broken";
   }
   return all ? "built" : "scripted";
 }
