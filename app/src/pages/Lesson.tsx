@@ -12,7 +12,7 @@ import { UpNext, type NextLesson } from "@/components/UpNext"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ask, clock, fileUrl, type Mark, events, getCaptions, getCourse, getListener, getProject, getQuestions, getQuiz, requestVideo, type CaptionLine, type Course, type Project, type Question, type Quiz } from "@/lib/api"
+import { ask, clock, fileUrl, type Mark, getCaptions, getCourse, getListener, getProject, getQuestions, getQuiz, requestVideo, type CaptionLine, type Course, type Project, type Question, type Quiz } from "@/lib/api"
 import { readQuizResult, readWatched, saveLessonState, saveQuizResult, saveWatched, type QuizResult } from "@/lib/progress"
 
 /** "## grid" sections of script.md → { grid: "first sentence…" } */
@@ -79,10 +79,14 @@ export function LessonPage() {
     getListener().then((l) => { setAlive(l.alive); if (l.home) setHome(l.home) }, () => {})
     refresh()
     localStorage.setItem(lastLessonKey(slug), lesson)
-    return events((e) => {
-      if (e.type === "listener") setAlive(e.alive)
-      else if (e.course === slug && e.lesson === lesson) refresh()
-    })
+    // Poll instead of a server-sent event stream: a stream holds one of the browser's ~6 connections per host for as
+    // long as the tab is open, so several open lessons blocked new tabs from loading.
+    const tick = setInterval(() => {
+      if (document.hidden) return
+      refresh()
+      getListener().then((l) => setAlive(l.alive), () => {})
+    }, 3000)
+    return () => clearInterval(tick)
   }, [slug, lesson, refresh])
   useEffect(() => {
     if (params.has("autoplay")) setParams((p) => { p.delete("autoplay"); return p }, { replace: true })
