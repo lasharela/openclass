@@ -23,6 +23,7 @@ Courses are folders in `~/OpenClass/<course>/`. If `openclass` is not on the PAT
 - `openclass serve --open` — the app at http://localhost:3360
 - `openclass new --title "…" --description "…"` — a new course folder
 - `openclass build <course> <lesson> [scene]` — build scenes
+- `openclass voice <course> <lesson> [scene] [--engine E] [--voice V]` — narrate the script and add captions (default engine Kokoro: local, free, optional install)
 - `openclass check <course> <lesson> [scene]` — check scenes and `quiz.json` (must print "✓ all scenes pass")
 - `openclass still <course> <lesson> <scene> 90,180 --sheet` — pictures of frames, to look at your work
 - `openclass thumb <course> <lesson> <scene> <frame>` — set the lesson's thumbnail
@@ -44,7 +45,7 @@ More detail: [listening.md](references/listening.md).
 
 ## Making lessons
 
-Plan → script → scenes → check → look at stills → fix → quiz. Details in [course-workflow.md](references/course-workflow.md).
+Plan → script → scenes → check → look at stills → fix → voice → quiz. Details in [course-workflow.md](references/course-workflow.md).
 Scenes are Lottie animations written in `scenes/<id>/build.mjs` with `openclass/kit` and `openclass/math`:
 rules in [scene-rules.md](references/scene-rules.md), math helpers in [math-lib.md](references/math-lib.md),
 a full example in `examples/lora-math/`.
