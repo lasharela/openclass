@@ -58,9 +58,14 @@ export const TYPE = {
 };
 
 const FONTS = [
-  { fName: "Geist", fFamily: "Geist", fStyle: "Regular", ascent: 75, weight: 400, file: "Geist.ttf" },
-  { fName: "Geist-SemiBold", fFamily: "Geist SemiBold", fStyle: "Regular", ascent: 75, weight: 600, file: "Geist-SemiBold.ttf" },
-  { fName: "Geist-ExtraBold", fFamily: "Geist ExtraBold", fStyle: "Regular", ascent: 75, weight: 800, file: "Geist-ExtraBold.ttf" },
+  { fName: "Geist", fFamily: "Geist", fStyle: "Regular", ascent: 75, weight: 400, sans: "Geist", file: "Geist.ttf" },
+  { fName: "Geist-SemiBold", fFamily: "Geist SemiBold", fStyle: "Regular", ascent: 75, weight: 600, sans: "Geist", file: "Geist-SemiBold.ttf" },
+  { fName: "Geist-ExtraBold", fFamily: "Geist ExtraBold", fStyle: "Regular", ascent: 75, weight: 800, sans: "Geist", file: "Geist-ExtraBold.ttf" },
+  // FiraGO (SIL OFL): the same three weights for scripts Geist lacks (Cyrillic, Greek, Georgian, Arabic, Hebrew, Devanagari,
+  // Thai…). Pick it with useSans("FiraGO"). Its files share one family name, so measuring passes the weight too (ck).
+  { fName: "FiraGO-Regular", fFamily: "FiraGO", fStyle: "Regular", ascent: 75, weight: 400, sans: "FiraGO", ck: 400, file: "FiraGO-Regular.ttf" },
+  { fName: "FiraGO-SemiBold", fFamily: "FiraGO", fStyle: "SemiBold", ascent: 75, weight: 600, sans: "FiraGO", ck: 600, file: "FiraGO-SemiBold.ttf" },
+  { fName: "FiraGO-ExtraBold", fFamily: "FiraGO", fStyle: "ExtraBold", ascent: 75, weight: 800, sans: "FiraGO", ck: 800, file: "FiraGO-ExtraBold.ttf" },
   // Display numerals (the founder's pick): weight "serif" in text()/measure(). Needs the file in the project's fonts/.
   { fName: "DMSerifDisplay-Regular", fFamily: "DM Serif Display", fStyle: "Regular", ascent: 75, weight: "serif", file: "DMSerifDisplay-Regular.ttf" },
   // Handwriting (founder 2026-10-16, 0041): weight "hand" in text()/measure(); pair it with a trim-path write-on. Caveat Bold (OFL).
@@ -68,8 +73,15 @@ const FONTS = [
   // Code (2026-12-03): weight "mono" in text()/measure(). JetBrains Mono NL Regular (OFL; NL = no ligatures, so -> != :: show as typed). List "JetBrainsMonoNL-Regular.ttf" in project.json fonts.
   { fName: "JetBrainsMonoNL-Regular", fFamily: "JetBrains Mono NL", fStyle: "Regular", ascent: 75, weight: "mono", file: "JetBrainsMonoNL-Regular.ttf" },
 ];
+let SANS = "Geist";
+/** The family for numeric weights (400 / 600 / 800) in text(), measure() and the helpers built on them, such as heading().
+ *  Call it at the top of a scene's build.mjs: useSans("FiraGO") for text Geist cannot show. "serif", "hand" and "mono" are unaffected. */
+export function useSans(name) {
+  if (!FONTS.some((f) => f.sans === name)) throw new Error(`useSans: no family "${name}" (${[...new Set(FONTS.map((f) => f.sans).filter(Boolean))].join(", ")})`);
+  SANS = name;
+}
 const fontFor = (weight = 400) => (weight === "serif" || weight === "hand" || weight === "mono") ? FONTS.find((f) => f.weight === weight)
-  : FONTS.filter((f) => typeof f.weight === "number").reduce((a, b) => (Math.abs(b.weight - weight) < Math.abs(a.weight - weight) ? b : a));
+  : FONTS.filter((f) => f.sans === SANS).reduce((a, b) => (Math.abs(b.weight - weight) < Math.abs(a.weight - weight) ? b : a));
 /** Geist cap height as a fraction of the font size (used to centre text optically). */
 export const CAP = 0.72;
 
@@ -341,10 +353,14 @@ export function doc({ name, frames, layers = [], bg = C.canvas, size = [W, H] })
   if (dup.length) throw new Error(`duplicate layer names: ${[...new Set(dup)].join(", ")}`);
   return {
     v: "5.12.0", fr: FPS, ip: 0, op: frames, w: size[0], h: size[1], nm: name, ddd: 0, assets,
-    fonts: { list: FONTS.map(({ fName, fFamily, fStyle, ascent }) => ({ fName, fFamily, fStyle, ascent })) },
+    // Only the fonts this scene's text uses, so a lesson lists just those in project.json.
+    fonts: { list: FONTS.filter((f) => usedFonts(all).has(f.fName)).map(({ fName, fFamily, fStyle, ascent }) => ({ fName, fFamily, fStyle, ascent })) },
     layers: all.reverse(),
   };
 }
+
+/** fNames referenced by text layers (ty 5), including text inside precomp-free nested groups of the flat list. */
+const usedFonts = (layers) => new Set(layers.filter((l) => l.ty === 5).flatMap((l) => (l.t?.d?.k ?? []).map((k) => k.s?.f)).filter(Boolean));
 
 /** Write the doc as lottie.json next to the calling build script (`write(json, import.meta.url)`). */
 export function write(json, buildUrl) {
@@ -470,9 +486,9 @@ async function initMeasure() {
   const mgr = ck.FontMgr.FromData(...bufs);
   const cache = new Map();
   MEASURE = (str, { size, weight = 400, ls = 0 }) => {
-    const key = `${str}|${size}|${weight}|${ls}`;
+    const f = fontFor(weight), key = `${str}|${size}|${f.fName}|${ls}`;
     if (cache.has(key)) return cache.get(key);
-    const pb = ck.ParagraphBuilder.Make(new ck.ParagraphStyle({ textStyle: { fontFamilies: [fontFor(weight).fFamily], fontSize: size, letterSpacing: ls * size } }), mgr);
+    const pb = ck.ParagraphBuilder.Make(new ck.ParagraphStyle({ textStyle: { fontFamilies: [f.fFamily], fontStyle: { weight: { value: f.ck ?? 400 } }, fontSize: size, letterSpacing: ls * size } }), mgr);
     pb.addText(str);
     const p = pb.build();
     p.layout(100000);

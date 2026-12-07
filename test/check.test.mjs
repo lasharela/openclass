@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkLesson } from "../engine/check.mjs";
+import { buildLesson } from "../engine/build.mjs";
 import { stills } from "../engine/still.mjs";
 
 const fresh = () => {
@@ -46,5 +47,32 @@ describe("check and still", () => {
       expect(existsSync(f)).toBe(true);
       expect(pngSize(f)).toEqual([1920, 1080]);
     }
+  }, 60_000);
+
+  it("text its font can't draw is a problem; useSans picks a family that can, and the scene lists only that font", async () => {
+    const dir = fresh();
+    const p = JSON.parse(readFileSync(join(dir, "project.json"), "utf8"));
+    p.scenes.push({ id: "ka", start: 0, end: 0 });
+    p.fonts.push("FiraGO-SemiBold.ttf");
+    writeFileSync(join(dir, "project.json"), JSON.stringify(p));
+    const scene = (sans) => {
+      mkdirSync(join(dir, "scenes/ka"), { recursive: true });
+      writeFileSync(join(dir, "scenes/ka/build.mjs"), `import { doc, write, fonts, text, useSans } from "openclass/kit";
+await fonts();
+${sans ? `useSans("${sans}");` : ""}
+write(doc({ name: "ka", frames: 30, layers: [text({ name: "Title", str: "ნდობის ჯაჭვი", weight: 600 })] }), import.meta.url);
+`);
+    };
+    scene(null);
+    await buildLesson(dir, { scene: "ka" });
+    let r = await checkLesson(dir, "ka");
+    expect(r.problems.join("\n")).toMatch(/text "Title" uses characters Geist SemiBold doesn't have: ნ/);
+
+    scene("FiraGO");
+    await buildLesson(dir, { scene: "ka" });
+    r = await checkLesson(dir, "ka");
+    expect(r.problems).toEqual([]);
+    const doc = JSON.parse(readFileSync(join(dir, "scenes/ka/lottie.json"), "utf8"));
+    expect(doc.fonts.list.map((f) => f.fName)).toEqual(["FiraGO-SemiBold"]);
   }, 60_000);
 });

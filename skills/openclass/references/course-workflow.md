@@ -58,6 +58,9 @@ lesson shows as *Scripted*.
   "scenes": [{ "id": "intro", "start": 0, "end": 0 }] }
 ```
 
+`fonts` lists the font files the lesson's scenes use (each scene's `lottie.json` names the ones it needs, and
+`openclass check` reports any that are missing); for other scripts add the `FiraGO-*.ttf` files (scene-rules.md).
+
 Write `scenes/<scene-id>/build.mjs` for each scene (see [scene-rules.md](scene-rules.md) and
 [math-lib.md](math-lib.md)), then:
 

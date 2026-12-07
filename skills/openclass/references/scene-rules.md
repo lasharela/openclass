@@ -20,6 +20,10 @@ write(doc({ name: "why-low-rank", frames: FRAMES, size: [1920, 1080], bg: K.pape
 - Layers are given **back to front** (paint order). Every layer needs a unique `name`.
 - `text({name, str, at, size, weight, color, align})` — weights 400 / 600 / 800, `"serif"` (DM Serif Display, big
   numerals), `"hand"` (Caveat, handwritten notes) and `"mono"` (JetBrains Mono NL, code; list `JetBrainsMonoNL-Regular.ttf` in project.json). `measure(str, style)` gives the width.
+- **Other scripts:** Geist covers Latin only. For Cyrillic, Greek, Georgian, Arabic, Hebrew, Devanagari or Thai, call
+  `useSans("FiraGO")` at the top of the scene: weights 400 / 600 / 800, `heading()` included, then use FiraGO, and the
+  lesson lists the `FiraGO-*.ttf` files it uses. `openclass check` names any text whose font lacks a character (it
+  would show as a box): draw such symbols as shapes, or switch the family.
 - Shapes: `shapeLayer({name, at, shapes, motion})` with `styled([...paths], fill(c), stroke(c, w))`,
   `rect`, `ellipse`, `path(points)`, `svgPath(d)`.
 - Motion is a list of effects (`enter(at)`, `exit(at)`, `pop(at)`, `move(at, {dx, dy})`, `float()`, custom
