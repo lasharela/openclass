@@ -11,7 +11,8 @@ export function questionContext(home, slug, lesson, at) {
   return { scene: s.id, sceneAt: Math.round(Math.max(0, Math.min(at, s.end) - s.start) * 10) / 10, script: section(dir, s.id) };
 }
 
-function section(dir, id) {
+/** The narration of scene `id`: its `## <id>` section of the lesson's script.md ("" when none). */
+export function section(dir, id) {
   const f = join(dir, "script.md");
   if (!existsSync(f)) return "";
   const parts = readFileSync(f, "utf8").split(/^## +/m);

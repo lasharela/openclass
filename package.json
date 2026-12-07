@@ -32,6 +32,18 @@
     "mathjax-full": "^3.2.1",
     "ml-matrix": "^6.15.1"
   },
+  "peerDependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "kokoro-js": "^1.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@huggingface/transformers": {
+      "optional": true
+    },
+    "kokoro-js": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "vitest": "^3.2.4"

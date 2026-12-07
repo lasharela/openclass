@@ -70,7 +70,52 @@ openclass still <course> <lesson> <scene> 0,90,180 --sheet
 Look at the stills (the review loop in scene-rules.md), fix, rebuild. When every scene builds the lesson
 shows as *Ready* and plays at `http://localhost:3360/c/<course>/<lesson>`.
 
-## 5. Quiz
+## 5. Voice
+
+When the scenes are final, give the lesson its narration:
+
+```bash
+openclass voice <course> <lesson>          # speaks each scene's script.md section (Kokoro, local, free)
+```
+
+It saves `scenes/<id>/voice.wav`, lengthens any scene whose line runs longer than its animation (the last frame
+holds), mixes the lesson's `voice.wav`, sets `"audio"` in `project.json` and writes `timing.json`, so the CC
+button shows captions. `openclass build` keeps the voice in place.
+
+**Engine and voice.** Kokoro is the default engine (English voices). It is an optional install (~285 MB, not
+pulled in by `npm install`); if it is missing, `openclass voice` prints the command that installs it into
+`~/.openclass/engines`. The first run downloads its model (~90 MB, once). The default voice is `af_heart`;
+`--voice am_michael` (or any Kokoro voice) changes it. A lesson can keep its choice in `project.json`:
+
+```json
+"voice": { "engine": "kokoro", "name": "am_michael" }
+```
+
+`--engine` and `--voice` override it for one run. Run `openclass voice` again after editing `script.md`: a scene is
+re-spoken only when its text, engine, voice or style changed (each scene's `voice.json` records them). Scenes of one
+lesson may come from different engines; they are mixed at one rate.
+
+| Engine | Languages | Cost and setup | Style |
+|---|---|---|---|
+| `kokoro` (default) | English | free, local; optional install (above) | no |
+| `gemini` | many, e.g. Georgian | cloud, about $0.0135 per audio minute; needs `GEMINI_API_KEY` | yes |
+| `piper` | many, e.g. Georgian (`ka_GE-natia-medium`) | free, local, offline; `pipx install piper-tts`, voices in `~/.openclass/engines/piper/` | no |
+
+**Gemini.** Voices are Gemini's prebuilt ones (`Kore` by default; e.g. `Kira`). `"style"` sets the delivery, e.g.
+`"Read calmly and clearly, like a patient teacher."`; it is sent as director's notes above the
+transcript, and every recording made with a style is transcribed and made again if the notes were spoken. A 429
+error is a quota (the free tier allows only a few requests a minute and a day): the command stops and says so.
+
+**Piper.** `--voice` is a model name in `~/.openclass/engines/piper/` (download one with
+`python3 -m piper.download_voices --data-dir ~/.openclass/engines/piper <name>`) or a path to an `.onnx` file. The
+`piper` program is found on the PATH, or set `OPENCLASS_PIPER` to it.
+
+**Adding an engine.** An engine is one async function in `engine/voice.mjs` that loads what it needs and returns
+`synth(text, voice, style) → { audio: Float32Array, rate }` with `synth.dispose()`; list it in `ENGINES` with its
+default voice. Load heavy packages inside that function with `optional()`, so nothing installs or loads them
+until a lesson uses the engine; list them as optional `peerDependencies` in `package.json`.
+
+## 6. Quiz
 
 Each lesson gets `lessons/<id>/quiz.json`: **3–6 multiple-choice questions** that test the lesson's one idea
 (start from the plan's *Check yourself* questions). The player shows them over the video when the lesson ends
