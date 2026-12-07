@@ -81,7 +81,7 @@ export function AskPanel({ at, questions, focusKey, onAsk, onJump, alive, home, 
       </form>
       )}
       {questions.length > 0 && <Separator />}
-      <ScrollArea data-testid="ask-list" className="[&>[data-slot=scroll-area-viewport]]:max-h-[max(14rem,calc(100svh-30rem))]">
+      <ScrollArea data-testid="ask-list" className="[&>[data-slot=scroll-area-viewport]]:max-h-[max(14rem,calc(100svh-30rem))] [&>[data-slot=scroll-area-viewport]>div]:!block [&>[data-slot=scroll-area-viewport]>div]:!min-w-0">
       <ol className="flex flex-col gap-4 pr-3">
         {[...questions].reverse().map((q) => (
           <li key={q.id} className="flex flex-col gap-2">
