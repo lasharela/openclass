@@ -14,7 +14,7 @@ const PKG = fileURLToPath(new URL("..", import.meta.url));
 const CANVASKIT = dirname(createRequire(import.meta.url).resolve("canvaskit-wasm/full"));
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".wasm": "application/wasm", ".mp3": "audio/mpeg", ".mp4": "video/mp4", ".md": "text/markdown; charset=utf-8",
+  ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".wasm": "application/wasm", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".mp4": "video/mp4", ".md": "text/markdown; charset=utf-8",
 };
 
 /** Resolve `rel` (URL-encoded, from the request path) under `base`; null if it escapes or does not exist. */

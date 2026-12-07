@@ -26,6 +26,23 @@ write(doc({ name: "why-low-rank", frames: FRAMES, size: [1920, 1080], bg: K.pape
   `(f) => ({x, y, s, r, o})`); the kit bakes them into keyframes. `drawOn(at, dur)` draws a stroke on.
 - `keys([[frame, value], …], curve)` for any animated property; `EASE.out / in / inOut`.
 
+## Timing to the narration
+
+Tie beats to the words that introduce them, not to hand-picked frames:
+
+```js
+import { doc, write, fonts, text, pop, narration } from "openclass/kit";
+await fonts();
+const { at, frames } = narration(import.meta.url);   // this scene's script.md section + its voice.json
+L.push(text({ name: "Root", str: "Root CA", motion: [pop(at("the root"))] }));   // appears when "the root" is spoken
+write(doc({ name: "chain", frames, layers: L }), import.meta.url);              // length follows the voice
+```
+
+`at(phrase, offset)` is estimated from the phrase's position in the text × the recording's length; before the
+scene is voiced, from the text alone. After `openclass voice`, run `openclass build` again: every beat moves to its
+words, with no frame edits. A phrase not in the narration fails the build, so a script edit can't leave a beat
+behind. Use exact words from the section.
+
 ## Rules
 
 - One new thing per beat. Nothing appears that the narration hasn't reached.

@@ -24,9 +24,11 @@
 //   - Parenting does not pass opacity down → rig() bakes the group's opacity into every child.
 //   - Drop Shadow layer effect (ef ty 25) renders → used for card / button shadows.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { LEAD, TAIL, sceneVoice } from "./layout.mjs";
+import { section } from "../core/context.mjs";
 
 const FONT_DIR = fileURLToPath(new URL("../fonts", import.meta.url));
 
@@ -344,6 +346,33 @@ export function doc({ name, frames, layers = [], bg = C.canvas, size = [W, H] })
     fonts: { list: FONTS.map(({ fName, fFamily, fStyle, ascent }) => ({ fName, fFamily, fStyle, ascent })) },
     layers: all.reverse(),
   };
+}
+
+/** Speaking rate assumed before a scene is voiced (characters per second). */
+const CHARS_PER_SECOND = 15;
+
+/**
+ * Time a scene to its narration: `const { at, frames } = narration(import.meta.url)` in a scene's build.mjs.
+ * - `at(phrase, offset = 0)`: the frame where `phrase` (words of this scene's script.md section) is spoken, estimated
+ *   from its position in the text × the recording's length, as the captions are. An unknown phrase throws, so a beat
+ *   can't silently drift when the script changes.
+ * - `frames`: the scene's length for doc(): lead + voice + tail, as `openclass voice` lays it out.
+ * Before the scene is voiced (or after its text changed), the length is estimated from the text; run `openclass build`
+ * again after `openclass voice` and every beat moves to its words.
+ */
+export function narration(buildUrl) {
+  const sceneDir = dirname(fileURLToPath(buildUrl)), id = basename(sceneDir), lessonDir = join(sceneDir, "..", "..");
+  const said = section(lessonDir, id).replace(/\s+/g, " ").trim();
+  if (!said) throw new Error(`narration: script.md has no "## ${id}" section`);
+  const voice = sceneVoice(lessonDir, id);
+  const voiced = voice?.text === said;
+  const seconds = voiced ? voice.seconds : said.length / CHARS_PER_SECOND;
+  const at = (phrase, offset = 0) => {
+    const i = said.indexOf(phrase);
+    if (i < 0) throw new Error(`narration: "${phrase}" is not in the narration of scene "${id}"`);
+    return Math.round((LEAD + (seconds * i) / said.length) * FPS) + offset;
+  };
+  return { at, frames: Math.ceil((LEAD + seconds + TAIL) * FPS), seconds, voiced };
 }
 
 /** Write the doc as lottie.json next to the calling build script (`write(json, import.meta.url)`). */
