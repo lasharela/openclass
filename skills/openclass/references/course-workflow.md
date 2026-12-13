@@ -83,7 +83,8 @@ openclass voice <course> <lesson>          # speaks each scene's script.md secti
 
 It saves `scenes/<id>/voice.wav`, lengthens any scene whose line runs longer than its animation (the last frame
 holds), mixes the lesson's `voice.wav`, sets `"audio"` in `project.json` and writes `timing.json`, so the CC
-button shows captions. `openclass build` keeps the voice in place.
+button shows captions. `openclass build` keeps the voice in place. Scenes timed with `narration()` (scene-rules.md) need one more
+`openclass build` after voicing, so their beats follow the recording.
 
 **Engine and voice.** Kokoro is the default engine (English voices). It is an optional install (~285 MB, not
 pulled in by `npm install`); if it is missing, `openclass voice` prints the command that installs it into
